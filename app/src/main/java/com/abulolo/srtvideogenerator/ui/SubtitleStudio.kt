@@ -257,9 +257,10 @@ fun SubtitleStudioScreen(st: StudioState, modifier: Modifier = Modifier) {
 private fun HelpDialog(onClose: () -> Unit) {
     val items = listOf(
         "Timeline" to "Subtitles are the blocks, the voice-over waveform is below. The orange line in the middle is your position.",
-        "Drag the timeline" to "Slide one finger left or right on the waveform, the numbers or the middle of a subtitle to move the orange line through the voice-over.",
-        "Tap a block" to "Puts the orange line where you tapped and selects that subtitle so you can edit its words.",
-        "Thick edges" to "Every subtitle has a thick bar on its left and right edge. Drag a bar (in the subtitle row) to change that subtitle's start or end. A subtitle cannot be dragged over its neighbour. Near the neighbour the edge snaps shut, so closing a gap is easy.",
+        "The orange line" to "Shows where you are in the voice-over. It moves by itself while it plays. Grab it (the round knob) and drag it to any place. When it reaches the end of the screen, the timeline moves on.",
+        "Drag the timeline" to "Slide one finger left or right on the empty part of the timeline (the waveform, the numbers or the middle of a subtitle) to look at other parts. The orange line stays at its time.",
+        "Tap" to "Tap anywhere on the timeline to put the orange line there. If you tap a subtitle, it is selected so you can edit its words.",
+        "Thick left edge" to "Every subtitle has a thick bar on its left side. Drag it (in the subtitle row) to change where that subtitle starts. The right side is locked. A subtitle cannot be dragged over its neighbour, and near the neighbour the edge snaps shut, so closing a gap is easy: drag the next subtitle's left edge back.",
         "Red marks" to "A red stripe between two subtitles is a gap. When the orange line is in a gap, the box says GAP.",
         "Touching subtitles move together" to "Off: a subtitle stops at its neighbour. On: if two subtitles touch, dragging their shared edge moves both, so you can shift a split point.",
         "Pinch" to "Two fingers on the timeline: spread to zoom in (more exact), pinch to zoom out (see more).",
@@ -300,8 +301,10 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
     val cs = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val edgePx = with(density) { 16.dp.toPx() }
-    val barPx = with(density) { 4.dp.toPx() }
+    val edgePx = with(density) { 18.dp.toPx() }
+    val headPx = with(density) { 26.dp.toPx() }
+    val barPx = with(density) { 5.dp.toPx() }
+    val thinPx = with(density) { 2.dp.toPx() }
     val rulerH = with(density) { 18.dp.toPx() }
     val handleR = with(density) { 8.dp.toPx() }
     val labelStyle = TextStyle(fontSize = 10.sp, color = cs.onSurfaceVariant)
@@ -316,61 +319,64 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val w = size.width.toFloat()
                     fun ppm() = w / (st.zoomSec * 1000f)
-                    fun msAt(x: Float) = st.posMs + ((x - w / 2f) / ppm()).toLong()
+                    fun msAt(x: Float) = st.viewStartMs + (x / ppm()).toLong()
+                    fun xAt(ms: Long) = (ms - st.viewStartMs) * ppm()
 
-                    // Is the finger on the thick edge of any subtitle (in the subtitle row)?
+                    // 1) the finger is on the orange line: drag the line
+                    val onHead = abs(down.position.x - xAt(st.posMs)) <= headPx
+                    // 2) the finger is on the thick LEFT edge of a subtitle: drag its start
                     var edgeId: Long? = null
-                    var edgeIsStart = false
-                    val trackTop = rulerH + 4f
-                    val trackBottom = trackTop + (size.height - rulerH) * 0.55f
-                    if (down.position.y in trackTop..trackBottom) {
-                        var best = Float.MAX_VALUE
-                        for (c in st.cues) {
-                            val xs = w / 2f + (c.startMs - st.posMs) * ppm()
-                            val xe = w / 2f + (c.endMs - st.posMs) * ppm()
-                            if (xe < -edgePx || xs > w + edgePx) continue
-                            val ds = abs(down.position.x - xs)
-                            if (ds <= edgePx && ds < best) { best = ds; edgeId = c.id; edgeIsStart = true }
-                            val de = abs(down.position.x - xe)
-                            if (de <= edgePx && de < best) { best = de; edgeId = c.id; edgeIsStart = false }
+                    if (!onHead) {
+                        val trackTop = rulerH + 4f
+                        val trackBottom = trackTop + (size.height - rulerH) * 0.55f
+                        if (down.position.y in trackTop..trackBottom) {
+                            var best = Float.MAX_VALUE
+                            for (c in st.cues) {
+                                val xs = xAt(c.startMs)
+                                if (xs < -edgePx || xs > w + edgePx) continue
+                                val ds = abs(down.position.x - xs)
+                                if (ds <= edgePx && ds < best) { best = ds; edgeId = c.id }
+                            }
                         }
                     }
                     edgeId?.let { st.select(it) }
-                    st.beginDrag()
                     val eid = edgeId
+                    st.beginDrag()
                     var moved = false
                     while (true) {
                         val event = awaitPointerEvent()
-                        val down2 = event.changes.filter { it.pressed }
-                        if (down2.isEmpty()) break
-                        if (down2.size >= 2) {
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.isEmpty()) break
+                        if (pressed.size >= 2) {
                             moved = true
                             val z = event.calculateZoom()
                             if (z != 1f) { st.zoomBy(z); event.changes.forEach { it.consume() } }
                             continue
                         }
-                        val c = down2[0]
+                        val c = pressed[0]
                         if (abs(c.position.x - down.position.x) > viewConfiguration.touchSlop) moved = true
                         if (moved) {
-                            if (eid != null) st.dragEdge(eid, edgeIsStart, msAt(c.position.x), (edgePx / ppm()).toLong())
-                            else {
-                                val dx = c.positionChange().x
-                                if (dx != 0f) st.panBy(-dx / ppm())
+                            when {
+                                onHead -> st.scrubTo(msAt(c.position.x), flip = false)
+                                eid != null -> st.dragEdge(eid, true, msAt(c.position.x), (edgePx / ppm()).toLong())
+                                else -> {
+                                    val dx = c.positionChange().x
+                                    if (dx != 0f) st.panView(-dx / ppm())
+                                }
                             }
                             c.consume()
                         }
                     }
-                    if (!moved) st.tapAt(msAt(down.position.x)) else st.commitSeek()
+                    if (!moved) st.tapAt(msAt(down.position.x), flip = false) else if (onHead) st.commitSeek()
                 }
             }
     ) {
         val w = size.width
         val h = size.height
         val ppm = w / (st.zoomSec * 1000f)
-        val pos = st.posMs.toFloat()
-        val tL = pos - (w / 2f) / ppm
-        val tR = pos + (w / 2f) / ppm
-        fun xOf(ms: Float) = w / 2f + (ms - pos) * ppm
+        val tL = st.viewStartMs.toFloat()
+        val tR = tL + w / ppm
+        fun xOf(ms: Float) = (ms - tL) * ppm
 
         val trackTop = rulerH + 4f
         val trackH = (h - rulerH) * 0.55f
@@ -405,7 +411,7 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             drawRect(cs.error.copy(alpha = 0.30f), Offset(gx0, trackTop), Size(max(2f, gx1 - gx0), trackH))
         }
 
-        // subtitle blocks
+        // subtitle blocks: thick left edge (can be dragged), thin right edge (locked)
         for (c in st.cues) {
             if (c.endMs < tL || c.startMs > tR) continue
             val x0 = xOf(c.startMs.toFloat()) + 1f
@@ -418,21 +424,18 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             drawRoundRect(fill, Offset(x0, trackTop), Size(bw, trackH), CornerRadius(4f, 4f))
             val barColor = when { isSel -> ORANGE; long -> cs.error; else -> cs.primary }
             drawRoundRect(barColor, Offset(x0, trackTop), Size(min(barPx, bw / 2f), trackH), CornerRadius(2f, 2f))
-            drawRoundRect(barColor, Offset(x0 + bw - min(barPx, bw / 2f), trackTop), Size(min(barPx, bw / 2f), trackH), CornerRadius(2f, 2f))
+            drawRect(cs.outline, Offset(x0 + bw - min(thinPx, bw / 2f), trackTop), Size(min(thinPx, bw / 2f), trackH))
             if (long && !isSel) drawRoundRect(cs.error, Offset(x0, trackTop), Size(bw, trackH), CornerRadius(4f, 4f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
             if (bw > 36f) try {
                 drawText(
-                    measurer, c.text, Offset(x0 + 4f, trackTop + 3f), blockStyle.copy(color = ink),
+                    measurer, c.text, Offset(x0 + barPx + 2f, trackTop + 3f), blockStyle.copy(color = ink),
                     overflow = TextOverflow.Ellipsis, softWrap = true,
                     maxLines = max(1, ((trackH - 6f) / 13.sp.toPx()).toInt()),
-                    size = Size(bw - 8f, trackH - 6f)
+                    size = Size(max(10f, bw - barPx - 6f), trackH - 6f)
                 )
             } catch (_: Throwable) {
             }
-            if (isSel) {
-                drawCircle(ORANGE, handleR, Offset(x0, trackTop + trackH / 2f))
-                drawCircle(ORANGE, handleR, Offset(x0 + bw, trackTop + trackH / 2f))
-            }
+            if (isSel) drawCircle(ORANGE, handleR, Offset(x0, trackTop + trackH / 2f))
         }
 
         // waveform
@@ -460,11 +463,15 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             try { drawText(measurer, "Drawing the waveform…", Offset(8f, waveTop + 4f), labelStyle, size = Size(max(10f, w - 16f), 20f)) } catch (_: Throwable) {}
         }
 
-        // the orange line
-        drawLine(ORANGE, Offset(w / 2f, 0f), Offset(w / 2f, h), 3f)
-        val tri = Path().apply {
-            moveTo(w / 2f - 8f, 0f); lineTo(w / 2f + 8f, 0f); lineTo(w / 2f, 12f); close()
+        // the orange line (grab it and drag)
+        val hx = xOf(st.posMs.toFloat())
+        if (hx >= -20f && hx <= w + 20f) {
+            drawLine(ORANGE, Offset(hx, 0f), Offset(hx, h), 3f)
+            val tri = Path().apply {
+                moveTo(hx - 9f, 0f); lineTo(hx + 9f, 0f); lineTo(hx, 14f); close()
+            }
+            drawPath(tri, ORANGE)
+            drawCircle(ORANGE, handleR + 2f, Offset(hx, waveMid))
         }
-        drawPath(tri, ORANGE)
     }
 }

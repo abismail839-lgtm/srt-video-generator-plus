@@ -45,6 +45,7 @@ class StudioState(private val context: Context) {
     var loading by mutableStateOf(false); private set
     var durationMs by mutableStateOf(0L); private set
     var posMs by mutableStateOf(0L); private set
+    var viewStartMs by mutableStateOf(0L); private set
     var playing by mutableStateOf(false); private set
     var selectedId by mutableStateOf<Long?>(null); private set
     var zoomSec by mutableStateOf(30f); private set
@@ -100,7 +101,7 @@ class StudioState(private val context: Context) {
                 var id = 1L
                 cues = parsed.sortedBy { it.startMs }.map { it.copy(id = id++) }
                 nextId = id
-                undo.clear(); undoCount = 0; selectedId = null; lastTextEditId = null
+                undo.clear(); undoCount = 0; selectedId = null; lastTextEditId = null; viewStartMs = 0
                 playing = false; loaded = true
                 scrubTo(startPos); commitSeek()
                 startTicker()
@@ -176,7 +177,11 @@ class StudioState(private val context: Context) {
                 val p = player ?: continue
                 if (playing) {
                     if (System.currentTimeMillis() - lastScrubAt > 250) {
-                        try { setPos(p.currentPosition.toLong()) } catch (_: Exception) {}
+                        try {
+                            val win = (zoomSec * 1000f).toLong()
+                            val was = posMs >= viewStartMs && posMs <= viewStartMs + win
+                            setPos(p.currentPosition.toLong(), flip = was)
+                        } catch (_: Exception) {}
                     }
                     if (!p.isPlaying) playing = false
                 }
@@ -195,15 +200,21 @@ class StudioState(private val context: Context) {
         } catch (_: Exception) { playing = false }
     }
 
-    private fun setPos(ms: Long) {
+    private fun setPos(ms: Long, flip: Boolean = true) {
         posMs = ms.coerceIn(0L, max(0L, durationMs))
         cueAt(posMs)?.let { selectedId = it.id }
+        if (flip) {
+            val win = (zoomSec * 1000f).toLong()
+            if (posMs < viewStartMs || posMs > viewStartMs + (win * 0.95f).toLong()) {
+                viewStartMs = max(0L, posMs - (win * 0.05f).toLong())
+            }
+        }
     }
 
     /** Move the orange line (the voice-over follows). */
-    fun scrubTo(ms: Long) {
+    fun scrubTo(ms: Long, flip: Boolean = true) {
         lastScrubAt = System.currentTimeMillis()
-        setPos(ms)
+        setPos(ms, flip)
         val now = System.currentTimeMillis()
         if (now - lastSeekAt > 80) { lastSeekAt = now; try { player?.seekTo(posMs, MediaPlayer.SEEK_CLOSEST) } catch (_: Exception) {} }
     }
@@ -213,12 +224,19 @@ class StudioState(private val context: Context) {
         try { player?.seekTo(posMs, MediaPlayer.SEEK_CLOSEST) } catch (_: Exception) {}
     }
 
-    fun tapAt(ms: Long) { scrubTo(ms); commitSeek() }
+    fun tapAt(ms: Long, flip: Boolean = true) { scrubTo(ms, flip); commitSeek() }
 
-    fun panBy(deltaMs: Float) { scrubTo(posMs + deltaMs.toLong()) }
+    /** Slide the visible stretch of the timeline sideways (the orange line stays at its time). */
+    fun panView(deltaMs: Float) {
+        val win = (zoomSec * 1000f).toLong()
+        viewStartMs = (viewStartMs + deltaMs.toLong()).coerceIn(0L, max(0L, durationMs - win / 4))
+    }
 
     fun zoomBy(factor: Float) {
+        val oldWin = zoomSec * 1000f
         zoomSec = (zoomSec / factor).coerceIn(4f, 600f)
+        val newWin = zoomSec * 1000f
+        viewStartMs = max(0L, (viewStartMs + (oldWin - newWin) / 2f).toLong())
         scheduleSave()
     }
 
@@ -309,7 +327,7 @@ class StudioState(private val context: Context) {
         stopPlayer()
         cues = emptyList(); undo.clear(); undoCount = 0
         audioUri = null; srtUri = null; audioName = ""; srtName = ""
-        selectedId = null; peaks = null; durationMs = 0; posMs = 0; loaded = false
+        selectedId = null; peaks = null; durationMs = 0; posMs = 0; viewStartMs = 0; loaded = false
         try { saveFile.delete() } catch (_: Exception) {}
         savedInfo = null
         status = "Cleared. Choose a voice-over and an SRT to start again."

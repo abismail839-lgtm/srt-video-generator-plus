@@ -101,3 +101,6 @@ Seconds shown on every scene tile; pop arrows (4 looks, colour, size, direction,
 
 ## 6.5
 - Subtitle studio: thick edge bars on every subtitle (drag to change start/end, blocked by neighbours, snaps shut near the neighbour), red gap stripes, GAP label, optional "touching subtitles move together" switch.
+
+## 6.6
+- Subtitle studio: still timeline with a moving, draggable orange line (view flips when it reaches the end), drag empty timeline to slide the view, only the left edge of each subtitle is draggable (right edge locked).
