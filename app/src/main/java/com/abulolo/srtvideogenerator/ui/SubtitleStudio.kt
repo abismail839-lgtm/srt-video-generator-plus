@@ -198,7 +198,7 @@ fun SubtitleStudioScreen(st: StudioState, modifier: Modifier = Modifier) {
                 if (st.status.isNotEmpty()) Text(st.status, color = MaterialTheme.colorScheme.primary)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Close gaps automatically when exporting", Modifier.weight(1f))
-                    Switch(checked = st.closeOnExport, onCheckedChange = { st.setCloseOnExport(it) })
+                    Switch(checked = st.closeOnExport, onCheckedChange = { st.changeCloseOnExport(it) })
                 }
                 Column {
                     Row {

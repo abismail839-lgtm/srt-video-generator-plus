@@ -372,7 +372,7 @@ class StudioState(private val context: Context) {
     fun longCount() = cues.count { isLong(it) }
 
     fun setLongLimit(v: Float) { longLimitSec = v; prefs.edit().putFloat("longLimit", v).apply() }
-    fun setCloseOnExport(v: Boolean) { closeOnExport = v; prefs.edit().putBoolean("closeOnExport", v).apply() }
+    fun changeCloseOnExport(v: Boolean) { closeOnExport = v; prefs.edit().putBoolean("closeOnExport", v).apply() }
 
     fun jumpTo(c: StudioCue) {
         tapAt(c.startMs + 1)
