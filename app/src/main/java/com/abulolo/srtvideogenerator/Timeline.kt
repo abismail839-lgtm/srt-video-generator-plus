@@ -9,7 +9,7 @@ data class Scene(val index: Int, val startUs: Long, val endUs: Long) {
 }
 
 /** Transition INTO scene [sceneIndex], centred on that scene's start time. */
-data class Boundary(val sceneIndex: Int, val type: TransitionType, val centerUs: Long, val durUs: Long) {
+data class Boundary(val sceneIndex: Int, val type: TransitionType, val centerUs: Long, val durUs: Long, val muted: Boolean = false) {
     val startUs get() = centerUs - durUs / 2
     val endUs get() = centerUs + durUs / 2
 }
@@ -97,8 +97,15 @@ object TimelinePlanner {
             val maxDur = (minOf(scenes[i - 1].durationUs, scenes[i].durationUs) * 0.45).toLong()
             val dur = minOf(transitions.durationMs * 1000L, maxDur)
             if (dur < 100_000L) type = TransitionType.NONE
+            // Short scenes: plain cut and no transition sound (unless a transition was picked by hand for that scene).
+            var muted = false
+            if (transitions.minSceneSec > 0f && perImage.getOrNull(i) == null &&
+                scenes[i].durationUs < (transitions.minSceneSec * 1_000_000f).toLong()) {
+                type = TransitionType.NONE
+                muted = true
+            }
             previous = type
-            boundaries += Boundary(i, type, scenes[i].startUs, dur)
+            boundaries += Boundary(i, type, scenes[i].startUs, dur, muted)
         }
         return Timeline(scenes, boundaries, total)
     }

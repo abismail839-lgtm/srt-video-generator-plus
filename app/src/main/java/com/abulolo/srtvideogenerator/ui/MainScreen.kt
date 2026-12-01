@@ -308,6 +308,12 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
                     Dropdown("Default for all images", s.transitions.default.label, TransitionType.entries, { it.label }) {
                         vm.setTransitions(s.transitions.copy(default = it))
                     }
+                    LabeledSlider(
+                        "Short scenes: no transition below",
+                        if (s.transitions.minSceneSec <= 0f) "off" else "${"%.1f".format(Locale.US, s.transitions.minSceneSec)} s",
+                        s.transitions.minSceneSec, 0f..5f
+                    ) { vm.setTransitions(s.transitions.copy(minSceneSec = (it * 10).roundToInt() / 10f)) }
+                    Text("Scenes shorter than this get a plain cut and no transition sound. Scenes where you picked a transition by hand are kept.", style = MaterialTheme.typography.bodySmall)
                     LabeledSlider("Duration", "${s.transitions.durationMs} ms", s.transitions.durationMs / 1000f, 0.2f..2f) {
                         vm.setTransitions(s.transitions.copy(durationMs = ((it * 10).roundToInt() * 100)))
                     }
@@ -482,9 +488,13 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
         }
         }
 
+        if (tab == 5) {
+            item { SplitterSection() }
+        }
+
         }
         NavigationBar {
-            val tabs = listOf("🖼" to "Story", "🎞" to "Scenes", "🎨" to "Look", "🔊" to "Audio", "📤" to "Export")
+            val tabs = listOf("🖼" to "Story", "🎞" to "Scenes", "🎨" to "Look", "🔊" to "Audio", "📤" to "Export", "✂" to "Split")
             tabs.forEachIndexed { i, (icon, label) ->
                 NavigationBarItem(
                     selected = tab == i, onClick = { tab = i },

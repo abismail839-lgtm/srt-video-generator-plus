@@ -66,7 +66,7 @@ class NativeMediaGenerator(private val context: Context) {
                 scenes = (first..last).map { Scene(it - first, fullTimeline.scenes[it].startUs - winStart, fullTimeline.scenes[it].endUs - winStart) },
                 boundaries = (first..last).map { idx ->
                     if (idx == first) null else fullTimeline.boundaries.getOrNull(idx)?.let {
-                        Boundary(idx - first, it.type, it.centerUs - winStart, it.durUs)
+                        Boundary(idx - first, it.type, it.centerUs - winStart, it.durUs, it.muted)
                     }
                 },
                 totalUs = winEnd - winStart

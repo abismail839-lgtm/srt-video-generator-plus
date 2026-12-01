@@ -40,7 +40,8 @@ class SettingsStore(context: Context) {
             transitions = TransitionSettings(
                 enabled = prefs.getBoolean("trEnabled", d.transitions.enabled),
                 default = enumOf("trDefault", d.transitions.default),
-                durationMs = prefs.getInt("trDuration", d.transitions.durationMs)
+                durationMs = prefs.getInt("trDuration", d.transitions.durationMs),
+                minSceneSec = prefs.getFloat("trMinScene", d.transitions.minSceneSec)
             ),
             audio = AudioSettings(
                 voiceVolume = prefs.getFloat("voiceVolume", a.voiceVolume),
@@ -84,6 +85,7 @@ class SettingsStore(context: Context) {
             .putBoolean("trEnabled", s.transitions.enabled)
             .putString("trDefault", s.transitions.default.name)
             .putInt("trDuration", s.transitions.durationMs)
+            .putFloat("trMinScene", s.transitions.minSceneSec)
             .putFloat("voiceVolume", s.audio.voiceVolume)
             .putBoolean("voiceBoost", s.audio.voiceBoost)
             .putFloat("musicVolume", s.audio.musicVolume)

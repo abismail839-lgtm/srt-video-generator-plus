@@ -242,7 +242,9 @@ fun ImageItem.allEffects(): List<EffectSettings> =
 data class TransitionSettings(
     val enabled: Boolean = true,
     val default: TransitionType = TransitionType.FADE,
-    val durationMs: Int = 600
+    val durationMs: Int = 600,
+    /** Scenes shorter than this many seconds get a plain cut and no transition sound (0 = off). */
+    val minSceneSec: Float = 0f
 )
 
 data class AudioSettings(

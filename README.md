@@ -89,3 +89,7 @@ Seconds shown on every scene tile; pop arrows (4 looks, colour, size, direction,
 ## 6.2
 - Pop editor: the preview now stays pinned while the settings scroll; drag to move, pinch to resize.
 - Faster rendering: animated clips are decoded in one pass instead of one slow lookup per frame; shorter loudness scan.
+
+## 6.3
+- Look tab: "Short scenes: no transition below X s" (plain cut and no transition sound for short scenes; hand-picked transitions are kept).
+- New Split tab: image splitter (sheet -> single PNG pictures, trims dark lines, names a-01…, saves in a folder you choose, named after the sheet, optional enlarge).

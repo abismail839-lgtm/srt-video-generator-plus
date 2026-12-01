@@ -196,6 +196,7 @@ class AudioMixer(private val context: Context) {
         for (b in timeline.boundaries) {
             if (b == null) continue
             val chosen = perImage.getOrNull(b.sceneIndex) ?: a.sfxChoice
+            if (b.muted && perImage.getOrNull(b.sceneIndex) == null) continue
             if (chosen == SfxChoice.NONE) continue
             val choice = if (chosen == SfxChoice.AUTO) SfxSynth.autoChoiceFor(b.type) else chosen
             val clip = if (choice == SfxChoice.CUSTOM) (custom ?: continue)
