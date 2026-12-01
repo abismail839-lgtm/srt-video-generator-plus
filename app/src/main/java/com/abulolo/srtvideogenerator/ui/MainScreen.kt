@@ -121,6 +121,8 @@ import kotlin.math.roundToInt
 fun SrtVideoGeneratorScreen(vm: MainViewModel) {
     val s by vm.state.collectAsState()
     val ctx = LocalContext.current
+    val studio = remember { StudioState(ctx.applicationContext) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { studio.release() } }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.setImages(it) }
     val srtPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::setSrt) }
@@ -225,6 +227,8 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
                     )
                 }
             }
+        } else if (tab == 5) {
+            ToolsTab(studio, Modifier.weight(1f))
         } else LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -488,13 +492,9 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
         }
         }
 
-        if (tab == 5) {
-            item { SplitterSection() }
-        }
-
         }
         NavigationBar {
-            val tabs = listOf("🖼" to "Story", "🎞" to "Scenes", "🎨" to "Look", "🔊" to "Audio", "📤" to "Export", "✂" to "Split")
+            val tabs = listOf("🖼" to "Story", "🎞" to "Scenes", "🎨" to "Look", "🔊" to "Audio", "📤" to "Export", "🛠" to "Tools")
             tabs.forEachIndexed { i, (icon, label) ->
                 NavigationBarItem(
                     selected = tab == i, onClick = { tab = i },

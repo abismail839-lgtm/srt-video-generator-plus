@@ -93,3 +93,6 @@ Seconds shown on every scene tile; pop arrows (4 looks, colour, size, direction,
 ## 6.3
 - Look tab: "Short scenes: no transition below X s" (plain cut and no transition sound for short scenes; hand-picked transitions are kept).
 - New Split tab: image splitter (sheet -> single PNG pictures, trims dark lines, names a-01…, saves in a folder you choose, named after the sheet, optional enlarge).
+
+## 6.4
+- New Tools tab: Image splitter + Subtitle studio (own timeline editor: load voice-over + SRT, waveform, orange playhead, split/add/delete/undo/clear, close gaps, long-subtitle finder, list, pinch zoom, autosave, export SRT, help page).
