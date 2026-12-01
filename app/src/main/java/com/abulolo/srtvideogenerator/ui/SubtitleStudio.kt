@@ -368,7 +368,11 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             val x = xOf(t)
             if (t >= 0) {
                 drawLine(cs.outline, Offset(x, 0f), Offset(x, rulerH - 4f), 1f)
-                drawText(measurer, StudioState.clockShort(t.toLong()), Offset(x + 3f, 0f), labelStyle)
+                val lx = x + 3f
+                if (lx >= 0f && lx < w - 30f) try {
+                    drawText(measurer, StudioState.clockShort(t.toLong()), Offset(lx, 0f), labelStyle, size = Size(min(70f, w - lx), rulerH))
+                } catch (_: Throwable) {
+                }
             }
             t += stepSec * 1000f
         }
@@ -422,7 +426,7 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             }
         } catch (_: Throwable) {
         } else if (st.peaksBusy) {
-            drawText(measurer, "Drawing the waveform…", Offset(8f, waveTop + 4f), labelStyle)
+            try { drawText(measurer, "Drawing the waveform…", Offset(8f, waveTop + 4f), labelStyle, size = Size(max(10f, w - 16f), 20f)) } catch (_: Throwable) {}
         }
 
         // the orange line

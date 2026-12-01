@@ -97,3 +97,4 @@ Seconds shown on every scene tile; pop arrows (4 looks, colour, size, direction,
 ## 6.4
 - New Tools tab: Image splitter + Subtitle studio (own timeline editor: load voice-over + SRT, waveform, orange playhead, split/add/delete/undo/clear, close gaps, long-subtitle finder, list, pinch zoom, autosave, export SRT, help page).
 - 6.4 fix: crash reporter (shows why the app closed last time), safer waveform drawing and decoding.
+- 6.4 fix 2: timeline ruler label crash (negative width) fixed.
