@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)
         AppTheme.load(this)
         setContent {
             MaterialTheme(colorScheme = AppTheme.scheme()) {

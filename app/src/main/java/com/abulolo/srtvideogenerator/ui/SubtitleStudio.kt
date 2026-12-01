@@ -385,13 +385,14 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             val ink = when { isSel -> cs.onPrimary; long -> cs.onErrorContainer; else -> cs.onPrimaryContainer }
             drawRoundRect(fill, Offset(x0, trackTop), Size(bw, trackH), CornerRadius(4f, 4f))
             if (long && !isSel) drawRoundRect(cs.error, Offset(x0, trackTop), Size(bw, trackH), CornerRadius(4f, 4f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
-            if (bw > 36f) {
+            if (bw > 36f) try {
                 drawText(
                     measurer, c.text, Offset(x0 + 4f, trackTop + 3f), blockStyle.copy(color = ink),
                     overflow = TextOverflow.Ellipsis, softWrap = true,
                     maxLines = max(1, ((trackH - 6f) / 13.sp.toPx()).toInt()),
                     size = Size(bw - 8f, trackH - 6f)
                 )
+            } catch (_: Throwable) {
             }
             if (isSel) {
                 drawCircle(ORANGE, handleR, Offset(x0, trackTop + trackH / 2f))
@@ -401,7 +402,7 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
 
         // waveform
         val pk = st.peaks
-        if (pk != null && pk.isNotEmpty()) {
+        if (pk != null && pk.isNotEmpty()) try {
             val half = (waveBottom - waveTop) / 2f
             var px = 0f
             while (px < w) {
@@ -419,6 +420,7 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
                 }
                 px += 2f
             }
+        } catch (_: Throwable) {
         } else if (st.peaksBusy) {
             drawText(measurer, "Drawing the waveform…", Offset(8f, waveTop + 4f), labelStyle)
         }

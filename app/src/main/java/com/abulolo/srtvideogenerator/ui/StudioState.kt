@@ -420,8 +420,12 @@ class StudioState(private val context: Context) {
         peaks = null
         peakJob = scope.launch {
             peaksBusy = true
+            delay(1500)
             val p = withContext(Dispatchers.IO) {
-                try { PeakExtractor.compute(context, uri) { !isActive } } catch (_: Exception) { null }
+                try {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+                    PeakExtractor.compute(context, uri) { !isActive }
+                } catch (_: Throwable) { null }
             }
             peaks = p
             peaksBusy = false

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -122,6 +123,8 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
     val s by vm.state.collectAsState()
     val ctx = LocalContext.current
     val studio = remember { StudioState(ctx.applicationContext) }
+    var crashText by remember { mutableStateOf(com.abulolo.srtvideogenerator.CrashLog.read(ctx)) }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { studio.release() } }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.setImages(it) }
@@ -165,6 +168,21 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var applyAllEffect by remember { mutableStateOf<EffectSettings?>(null) }
     var applyAllAmbience by remember { mutableStateOf<AmbienceSettings?>(null) }
+
+    crashText?.let { txt ->
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("The app closed last time") },
+            text = {
+                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                    Text("Please tap Copy, or screenshot this, and send it to me so I can fix it.", style = MaterialTheme.typography.bodySmall)
+                    Text(txt, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { com.abulolo.srtvideogenerator.CrashLog.clear(ctx); crashText = null }) { Text("OK") } },
+            dismissButton = { TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(txt)) }) { Text("Copy") } }
+        )
+    }
 
     if (showSettings) {
         androidx.activity.compose.BackHandler { showSettings = false }
