@@ -152,6 +152,11 @@ fun SubtitleStudioScreen(st: StudioState, modifier: Modifier = Modifier) {
             ) {
                 val sel = st.cues.firstOrNull { it.id == st.selectedId }
                 val idx = if (sel != null) st.cues.indexOf(sel) + 1 else 0
+                val gapLabel = run {
+                    val pv = st.cues.lastOrNull { it.endMs <= st.posMs }
+                    val nx = st.cues.firstOrNull { it.startMs > st.posMs }
+                    if (pv != null && nx != null) "GAP: no subtitle here (${"%.2f".format(Locale.US, (nx.startMs - pv.endMs) / 1000f)} s)" else "no subtitle here"
+                }
                 var tfv by remember { mutableStateOf(TextFieldValue("")) }
                 LaunchedEffect(sel?.id, sel?.text) {
                     val want = sel?.text ?: ""
@@ -160,7 +165,7 @@ fun SubtitleStudioScreen(st: StudioState, modifier: Modifier = Modifier) {
                 Row {
                     Text("SELECTED SUBTITLE", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                     Text(
-                        if (sel == null) "none" else "#$idx · ${StudioState.clock(sel.startMs)} – ${StudioState.clock(sel.endMs)} · ${"%.1f".format(Locale.US, (sel.endMs - sel.startMs) / 1000f)} s",
+                        if (sel == null) gapLabel else "#$idx · ${StudioState.clock(sel.startMs)} – ${StudioState.clock(sel.endMs)} · ${"%.1f".format(Locale.US, (sel.endMs - sel.startMs) / 1000f)} s",
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -199,6 +204,10 @@ fun SubtitleStudioScreen(st: StudioState, modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Close gaps automatically when exporting", Modifier.weight(1f))
                     Switch(checked = st.closeOnExport, onCheckedChange = { st.changeCloseOnExport(it) })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Touching subtitles move together when you drag their shared edge", Modifier.weight(1f))
+                    Switch(checked = st.shareEdges, onCheckedChange = { st.changeShareEdges(it) })
                 }
                 Column {
                     Row {
@@ -248,9 +257,11 @@ fun SubtitleStudioScreen(st: StudioState, modifier: Modifier = Modifier) {
 private fun HelpDialog(onClose: () -> Unit) {
     val items = listOf(
         "Timeline" to "Subtitles are the blocks, the voice-over waveform is below. The orange line in the middle is your position.",
-        "Drag the timeline" to "Slide one finger left or right to move the orange line through the voice-over.",
+        "Drag the timeline" to "Slide one finger left or right on the waveform, the numbers or the middle of a subtitle to move the orange line through the voice-over.",
         "Tap a block" to "Puts the orange line where you tapped and selects that subtitle so you can edit its words.",
-        "Drag the round handles" to "When a subtitle is selected, drag a handle on its left or right edge to change its start or end. Two subtitles that touch move together.",
+        "Thick edges" to "Every subtitle has a thick bar on its left and right edge. Drag a bar (in the subtitle row) to change that subtitle's start or end. A subtitle cannot be dragged over its neighbour. Near the neighbour the edge snaps shut, so closing a gap is easy.",
+        "Red marks" to "A red stripe between two subtitles is a gap. When the orange line is in a gap, the box says GAP.",
+        "Touching subtitles move together" to "Off: a subtitle stops at its neighbour. On: if two subtitles touch, dragging their shared edge moves both, so you can shift a split point.",
         "Pinch" to "Two fingers on the timeline: spread to zoom in (more exact), pinch to zoom out (see more).",
         "▶ / ⏸" to "Play or pause the voice-over. The slider jumps anywhere in it.",
         "✂ Split" to "Cuts the subtitle under the orange line into two. If your text cursor is in the words, the words are cut at the cursor too.",
@@ -289,7 +300,8 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
     val cs = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val edgePx = with(density) { 30.dp.toPx() }
+    val edgePx = with(density) { 16.dp.toPx() }
+    val barPx = with(density) { 4.dp.toPx() }
     val rulerH = with(density) { 18.dp.toPx() }
     val handleR = with(density) { 8.dp.toPx() }
     val labelStyle = TextStyle(fontSize = 10.sp, color = cs.onSurfaceVariant)
@@ -306,18 +318,24 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
                     fun ppm() = w / (st.zoomSec * 1000f)
                     fun msAt(x: Float) = st.posMs + ((x - w / 2f) / ppm()).toLong()
 
-                    // Is the finger on an edge handle of the selected subtitle?
+                    // Is the finger on the thick edge of any subtitle (in the subtitle row)?
                     var edgeId: Long? = null
                     var edgeIsStart = false
-                    val sel = st.cues.firstOrNull { it.id == st.selectedId }
-                    if (sel != null) {
-                        val xs = w / 2f + (sel.startMs - st.posMs) * ppm()
-                        val xe = w / 2f + (sel.endMs - st.posMs) * ppm()
-                        val ds = abs(down.position.x - xs)
-                        val de = abs(down.position.x - xe)
-                        if (ds <= edgePx && ds <= de) { edgeId = sel.id; edgeIsStart = true }
-                        else if (de <= edgePx) { edgeId = sel.id; edgeIsStart = false }
+                    val trackTop = rulerH + 4f
+                    val trackBottom = trackTop + (size.height - rulerH) * 0.55f
+                    if (down.position.y in trackTop..trackBottom) {
+                        var best = Float.MAX_VALUE
+                        for (c in st.cues) {
+                            val xs = w / 2f + (c.startMs - st.posMs) * ppm()
+                            val xe = w / 2f + (c.endMs - st.posMs) * ppm()
+                            if (xe < -edgePx || xs > w + edgePx) continue
+                            val ds = abs(down.position.x - xs)
+                            if (ds <= edgePx && ds < best) { best = ds; edgeId = c.id; edgeIsStart = true }
+                            val de = abs(down.position.x - xe)
+                            if (de <= edgePx && de < best) { best = de; edgeId = c.id; edgeIsStart = false }
+                        }
                     }
+                    edgeId?.let { st.select(it) }
                     st.beginDrag()
                     val eid = edgeId
                     var moved = false
@@ -334,7 +352,7 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
                         val c = down2[0]
                         if (abs(c.position.x - down.position.x) > viewConfiguration.touchSlop) moved = true
                         if (moved) {
-                            if (eid != null) st.dragEdge(eid, edgeIsStart, msAt(c.position.x))
+                            if (eid != null) st.dragEdge(eid, edgeIsStart, msAt(c.position.x), (edgePx / ppm()).toLong())
                             else {
                                 val dx = c.positionChange().x
                                 if (dx != 0f) st.panBy(-dx / ppm())
@@ -377,6 +395,16 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             t += stepSec * 1000f
         }
 
+        // gaps between subtitles are marked, so you can see and close them
+        for (gi in 0 until st.cues.size - 1) {
+            val g0 = st.cues[gi].endMs
+            val g1 = st.cues[gi + 1].startMs
+            if (g1 - g0 < 30 || g1 < tL || g0 > tR) continue
+            val gx0 = xOf(g0.toFloat())
+            val gx1 = xOf(g1.toFloat())
+            drawRect(cs.error.copy(alpha = 0.30f), Offset(gx0, trackTop), Size(max(2f, gx1 - gx0), trackH))
+        }
+
         // subtitle blocks
         for (c in st.cues) {
             if (c.endMs < tL || c.startMs > tR) continue
@@ -388,6 +416,9 @@ private fun TimelineView(st: StudioState, modifier: Modifier) {
             val fill = when { isSel -> cs.primary; long -> cs.errorContainer; else -> cs.primaryContainer }
             val ink = when { isSel -> cs.onPrimary; long -> cs.onErrorContainer; else -> cs.onPrimaryContainer }
             drawRoundRect(fill, Offset(x0, trackTop), Size(bw, trackH), CornerRadius(4f, 4f))
+            val barColor = when { isSel -> ORANGE; long -> cs.error; else -> cs.primary }
+            drawRoundRect(barColor, Offset(x0, trackTop), Size(min(barPx, bw / 2f), trackH), CornerRadius(2f, 2f))
+            drawRoundRect(barColor, Offset(x0 + bw - min(barPx, bw / 2f), trackTop), Size(min(barPx, bw / 2f), trackH), CornerRadius(2f, 2f))
             if (long && !isSel) drawRoundRect(cs.error, Offset(x0, trackTop), Size(bw, trackH), CornerRadius(4f, 4f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
             if (bw > 36f) try {
                 drawText(

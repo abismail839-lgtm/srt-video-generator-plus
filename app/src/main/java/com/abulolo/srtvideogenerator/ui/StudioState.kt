@@ -55,6 +55,7 @@ class StudioState(private val context: Context) {
     var savedInfo by mutableStateOf<String?>(null); private set
     var longLimitSec by mutableStateOf(prefs.getFloat("longLimit", 6f)); private set
     var closeOnExport by mutableStateOf(prefs.getBoolean("closeOnExport", true)); private set
+    var shareEdges by mutableStateOf(prefs.getBoolean("shareEdges", false)); private set
 
     private val undo = ArrayList<List<StudioCue>>()
     private var nextId = 1L
@@ -334,7 +335,7 @@ class StudioState(private val context: Context) {
     /** Drag one edge of a subtitle. Two subtitles that touch share the edge, so both move together. */
     fun beginDrag() { dragSnapshotTaken = false }
 
-    fun dragEdge(id: Long, isStart: Boolean, ms: Long) {
+    fun dragEdge(id: Long, isStart: Boolean, ms: Long, snapMs: Long) {
         val list = cues
         val i = list.indexOfFirst { it.id == id }
         if (i < 0) return
@@ -344,20 +345,24 @@ class StudioState(private val context: Context) {
         val minLen = 150L
         val out = list.toMutableList()
         if (isStart) {
-            val shared = prev != null && c.startMs - prev.endMs <= 60
+            val shared = shareEdges && prev != null && c.startMs - prev.endMs <= 60
             val lo = if (prev == null) 0L else if (shared) prev.startMs + minLen else prev.endMs
             val hi = c.endMs - minLen
-            val b = ms.coerceIn(lo, max(lo, hi))
+            var want = ms
+            if (!shared && prev != null && abs(want - prev.endMs) <= snapMs) want = prev.endMs
+            val b = want.coerceIn(lo, max(lo, hi))
             if (b == c.startMs) return
             if (!dragSnapshotTaken) { snapshot(); lastTextEditId = null; dragSnapshotTaken = true }
             out[i] = c.copy(startMs = b)
             if (shared) out[i - 1] = prev!!.copy(endMs = b)
         } else {
-            val shared = next != null && next.startMs - c.endMs <= 60
+            val shared = shareEdges && next != null && next.startMs - c.endMs <= 60
             val lo = c.startMs + minLen
             val hi = if (next == null) (if (durationMs > 0) durationMs else Long.MAX_VALUE / 4)
             else if (shared) next.endMs - minLen else next.startMs
-            val b = ms.coerceIn(lo, max(lo, hi))
+            var want = ms
+            if (!shared && next != null && abs(want - next.startMs) <= snapMs) want = next.startMs
+            val b = want.coerceIn(lo, max(lo, hi))
             if (b == c.endMs) return
             if (!dragSnapshotTaken) { snapshot(); lastTextEditId = null; dragSnapshotTaken = true }
             out[i] = c.copy(endMs = b)
@@ -372,6 +377,8 @@ class StudioState(private val context: Context) {
     fun longCount() = cues.count { isLong(it) }
 
     fun setLongLimit(v: Float) { longLimitSec = v; prefs.edit().putFloat("longLimit", v).apply() }
+    fun changeShareEdges(v: Boolean) { shareEdges = v; prefs.edit().putBoolean("shareEdges", v).apply() }
+    fun select(id: Long) { selectedId = id }
     fun changeCloseOnExport(v: Boolean) { closeOnExport = v; prefs.edit().putBoolean("closeOnExport", v).apply() }
 
     fun jumpTo(c: StudioCue) {
