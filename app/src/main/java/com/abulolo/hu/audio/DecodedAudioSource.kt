@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.audio
+package com.abulolo.hu.audio
 
 import android.content.Context
 import android.media.AudioFormat

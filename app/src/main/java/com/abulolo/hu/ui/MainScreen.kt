@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.ui
+package com.abulolo.hu.ui
 
 import android.Manifest
 import android.content.Intent
@@ -9,7 +9,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import com.abulolo.srtvideogenerator.allEffects
+import com.abulolo.hu.allEffects
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -86,44 +86,42 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import com.abulolo.srtvideogenerator.AmbienceSettings
-import com.abulolo.srtvideogenerator.AppTheme
+import com.abulolo.hu.AmbienceSettings
+import com.abulolo.hu.AppTheme
 import androidx.compose.foundation.shape.CircleShape
-import com.abulolo.srtvideogenerator.AmbienceType
-import com.abulolo.srtvideogenerator.AudioSettings
-import com.abulolo.srtvideogenerator.displayName
-import com.abulolo.srtvideogenerator.BitmapLoader
-import com.abulolo.srtvideogenerator.CaptionPosition
-import com.abulolo.srtvideogenerator.CaptionPreset
-import com.abulolo.srtvideogenerator.EffectSettings
-import com.abulolo.srtvideogenerator.EffectType
-import com.abulolo.srtvideogenerator.EnhanceSettings
-import com.abulolo.srtvideogenerator.MainViewModel
-import com.abulolo.srtvideogenerator.UiState
-import com.abulolo.srtvideogenerator.WatermarkCorner
-import com.abulolo.srtvideogenerator.PopAnim
-import com.abulolo.srtvideogenerator.PopItem
-import com.abulolo.srtvideogenerator.PopMove
-import com.abulolo.srtvideogenerator.PopKind
-import com.abulolo.srtvideogenerator.ArrowShape
-import com.abulolo.srtvideogenerator.PopStyle
+import com.abulolo.hu.AmbienceType
+import com.abulolo.hu.AudioSettings
+import com.abulolo.hu.displayName
+import com.abulolo.hu.BitmapLoader
+import com.abulolo.hu.CaptionPosition
+import com.abulolo.hu.CaptionPreset
+import com.abulolo.hu.EffectSettings
+import com.abulolo.hu.EffectType
+import com.abulolo.hu.EnhanceSettings
+import com.abulolo.hu.MainViewModel
+import com.abulolo.hu.UiState
+import com.abulolo.hu.WatermarkCorner
+import com.abulolo.hu.PopAnim
+import com.abulolo.hu.PopItem
+import com.abulolo.hu.PopMove
+import com.abulolo.hu.PopKind
+import com.abulolo.hu.ArrowShape
+import com.abulolo.hu.PopStyle
 import java.util.Locale
-import com.abulolo.srtvideogenerator.Resolution
-import com.abulolo.srtvideogenerator.SfxChoice
-import com.abulolo.srtvideogenerator.TransitionType
-import com.abulolo.srtvideogenerator.ZoomMode
+import com.abulolo.hu.Resolution
+import com.abulolo.hu.SfxChoice
+import com.abulolo.hu.TransitionType
+import com.abulolo.hu.ZoomMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// ===== NEW CODE. Name SrtVideoGeneratorScreen mirrors the original composable; the body is a rewrite. =====
-
 @Composable
-fun SrtVideoGeneratorScreen(vm: MainViewModel) {
+fun HuMainScreen(vm: MainViewModel) {
     val s by vm.state.collectAsState()
     val ctx = LocalContext.current
     val studio = remember { StudioState(ctx.applicationContext) }
-    var crashText by remember { mutableStateOf(com.abulolo.srtvideogenerator.CrashLog.read(ctx)) }
+    var crashText by remember { mutableStateOf(com.abulolo.hu.CrashLog.read(ctx)) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { studio.release() } }
 
@@ -140,12 +138,12 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
     var testFrom by remember { mutableStateOf("1") }
     var testTo by remember { mutableStateOf("5") }
     // Android 13+: ask once for the notification that shows render progress, then start anyway.
-    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.generateVideo() }
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.startExport() }
     val startRender = {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else vm.generateVideo()
+        else vm.startExport()
     }
 
     var previewIndex by remember { mutableStateOf<Int?>(null) }
@@ -179,7 +177,7 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
                     Text(txt, style = MaterialTheme.typography.bodySmall)
                 }
             },
-            confirmButton = { TextButton(onClick = { com.abulolo.srtvideogenerator.CrashLog.clear(ctx); crashText = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { com.abulolo.hu.CrashLog.clear(ctx); crashText = null }) { Text("OK") } },
             dismissButton = { TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(txt)) }) { Text("Copy") } }
         )
     }
@@ -481,7 +479,7 @@ fun SrtVideoGeneratorScreen(vm: MainViewModel) {
                     Button(onClick = {
                         val a = (testFrom.toIntOrNull() ?: 1).coerceIn(1, s.images.size)
                         val b = (testTo.toIntOrNull() ?: a).coerceIn(1, s.images.size)
-                        vm.generateVideo(minOf(a, b), maxOf(a, b))
+                        vm.startExport(minOf(a, b), maxOf(a, b))
                     }, modifier = Modifier.fillMaxWidth()) { Text("Render this test") }
                 }
             }

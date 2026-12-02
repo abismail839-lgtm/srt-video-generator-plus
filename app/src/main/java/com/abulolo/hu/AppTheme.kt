@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator
+package com.abulolo.hu
 
 import android.content.Context
 import androidx.compose.material3.ColorScheme

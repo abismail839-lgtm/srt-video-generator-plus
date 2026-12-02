@@ -1,13 +1,13 @@
-package com.abulolo.srtvideogenerator.audio
+package com.abulolo.hu.audio
 
 import android.content.Context
-import com.abulolo.srtvideogenerator.AmbienceSettings
-import com.abulolo.srtvideogenerator.AmbienceType
-import com.abulolo.srtvideogenerator.AudioSettings
-import com.abulolo.srtvideogenerator.PopItem
-import com.abulolo.srtvideogenerator.PopKind
-import com.abulolo.srtvideogenerator.SfxChoice
-import com.abulolo.srtvideogenerator.Timeline
+import com.abulolo.hu.AmbienceSettings
+import com.abulolo.hu.AmbienceType
+import com.abulolo.hu.AudioSettings
+import com.abulolo.hu.PopItem
+import com.abulolo.hu.PopKind
+import com.abulolo.hu.SfxChoice
+import com.abulolo.hu.Timeline
 import android.net.Uri
 import java.io.File
 import kotlin.math.abs
@@ -80,7 +80,7 @@ class AudioMixer(private val context: Context) {
             val fadeInFrames = (a.musicFadeInSec * TARGET_RATE).toLong().coerceAtLeast(0)
             val fadeOutFrames = (a.musicFadeOutSec * TARGET_RATE).toLong().coerceAtLeast(0)
 
-            AudioTranscoder().transcodeToAac(out, totalFrames, cancelled, onProgress) { start, n, dst ->
+            AacEncoder().writeAacFile(out, totalFrames, cancelled, onProgress) { start, n, dst ->
                 java.util.Arrays.fill(dst, 0, n * 2, 0f)
 
                 voice?.let { v ->

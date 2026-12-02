@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator
+package com.abulolo.hu
 
 import android.app.Application
 import android.content.Context
@@ -85,8 +85,8 @@ private fun naturalCompare(a: String, b: String): Int {
     return pa.size - pb.size
 }
 
-/** RECONSTRUCTED name (original: MainActivityKt.loadImageUris). Sorts naturally by file name. */
-fun loadImageUris(context: Context, uris: List<Uri>): List<ImageItem> =
+/** Turns picked files into scene items. */
+fun listFolderPictures(context: Context, uris: List<Uri>): List<ImageItem> =
     uris.map { ImageItem(it, displayName(context, it), isVideo = BitmapLoader.isVideo(context, it)) }
         .sortedWith(Comparator { a, b -> naturalCompare(a.name, b.name) })
 
@@ -191,7 +191,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         uris.forEach(::persist)
         pushUndo()
         _state.update {
-            it.copy(images = mergeSettings(it.images, loadImageUris(ctx, uris)), imageSource = "${uris.size} selected (sorted by name)",
+            it.copy(images = mergeSettings(it.images, listFolderPictures(ctx, uris)), imageSource = "${uris.size} selected (sorted by name)",
                 resultUri = null, error = null)
         }
         refreshDurations()
@@ -259,8 +259,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update { it.copy(sceneSecs = emptyList(), totalSecs = 0f) }
                     return@launch
                 }
-                val cues = s.srtUri?.let { SrtParser.parse(ctx, it) } ?: emptyList()
-                val voiceUs = s.audio.voiceUri?.let { NativeMediaGenerator(ctx).mediaDurationUs(it) } ?: 0L
+                val cues = s.srtUri?.let { SubtitleReader.parse(ctx, it) } ?: emptyList()
+                val voiceUs = s.audio.voiceUri?.let { VideoExporter(ctx).mediaDurationUs(it) } ?: 0L
                 val tl = TimelinePlanner.plan(s.images.size, cues, emptyList(), TransitionSettings(enabled = false), voiceUs, 3000)
                 val secs = tl.scenes.map { it.durationUs / 1_000_000f }
                 _state.update { it.copy(sceneSecs = secs, totalSecs = tl.totalUs / 1_000_000f, sceneStartsMs = tl.scenes.map { sc -> sc.startUs / 1000 }) }
@@ -425,7 +425,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val cues = SrtParser.parse(ctx, s.srtUri)
+                val cues = SubtitleReader.parse(ctx, s.srtUri)
                 val tl = TimelinePlanner.plan(s.images.size, cues, emptyList(), TransitionSettings(enabled = false), 0L, 3000)
                 val sc = tl.scenes.getOrNull(index) ?: return@launch
                 val startMs = sc.startUs / 1000
@@ -610,9 +610,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- rendering (runs in RenderService) ----------------
 
-    // RECONSTRUCTED name (original: SrtVideoGeneratorScreen$generateVideo)
     /** [testFirst]..[testLast] (1-based, optional) = render only those scenes as a quick test. */
-    fun generateVideo(testFirst: Int? = null, testLast: Int? = null) {
+    fun startExport(testFirst: Int? = null, testLast: Int? = null) {
         val s = _state.value
         if (s.rendering) return
         if (s.images.isEmpty()) {

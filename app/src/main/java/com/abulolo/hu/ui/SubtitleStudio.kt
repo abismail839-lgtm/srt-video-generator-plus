@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.ui
+package com.abulolo.hu.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts

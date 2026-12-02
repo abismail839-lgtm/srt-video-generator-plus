@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "SrtVideoGeneratorPlus"
+rootProject.name = "HuVideoMaker"
 include(":app")

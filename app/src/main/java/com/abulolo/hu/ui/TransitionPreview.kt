@@ -1,13 +1,13 @@
-package com.abulolo.srtvideogenerator.ui
+package com.abulolo.hu.ui
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.os.SystemClock
-import com.abulolo.srtvideogenerator.TransitionType
-import com.abulolo.srtvideogenerator.gl.GlTexture
-import com.abulolo.srtvideogenerator.gl.SurfaceRenderer
+import com.abulolo.hu.TransitionType
+import com.abulolo.hu.gl.GlTexture
+import com.abulolo.hu.gl.FrameRenderer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
@@ -29,7 +29,7 @@ class TransitionPreviewView(
     private class Rend(
         val bmpA: Bitmap, val bmpB: Bitmap, val type: TransitionType, val durMs: Int
     ) : Renderer {
-        private var r: SurfaceRenderer? = null
+        private var r: FrameRenderer? = null
         private var ta: GlTexture? = null
         private var tb: GlTexture? = null
         private val start = SystemClock.uptimeMillis()
@@ -40,10 +40,10 @@ class TransitionPreviewView(
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             r?.release()
-            r = SurfaceRenderer(width, height).also {
+            r = FrameRenderer(width, height).also {
                 it.init()
-                ta = it.createTexture(bmpA)
-                tb = it.createTexture(bmpB)
+                ta = it.makeTexture(bmpA)
+                tb = it.makeTexture(bmpB)
             }
         }
 

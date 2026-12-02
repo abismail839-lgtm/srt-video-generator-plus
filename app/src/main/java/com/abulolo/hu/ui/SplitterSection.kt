@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.ui
+package com.abulolo.hu.ui
 
 import android.content.ContentValues
 import android.content.Context

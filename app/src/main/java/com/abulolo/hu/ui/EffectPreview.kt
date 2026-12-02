@@ -1,14 +1,14 @@
-package com.abulolo.srtvideogenerator.ui
+package com.abulolo.hu.ui
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.os.SystemClock
-import com.abulolo.srtvideogenerator.EffectSettings
-import com.abulolo.srtvideogenerator.EffectType
-import com.abulolo.srtvideogenerator.gl.GlTexture
-import com.abulolo.srtvideogenerator.gl.SurfaceRenderer
+import com.abulolo.hu.EffectSettings
+import com.abulolo.hu.EffectType
+import com.abulolo.hu.gl.GlTexture
+import com.abulolo.hu.gl.FrameRenderer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.exp
@@ -35,7 +35,7 @@ class EffectPreviewView(
     }
 
     private class Rend(val bmp: Bitmap, val params: EffectPreviewParams) : Renderer {
-        private var r: SurfaceRenderer? = null
+        private var r: FrameRenderer? = null
         private var tex: GlTexture? = null
         private val start = SystemClock.uptimeMillis()
 
@@ -43,9 +43,9 @@ class EffectPreviewView(
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             r?.release()
-            r = SurfaceRenderer(width, height).also {
+            r = FrameRenderer(width, height).also {
                 it.init()
-                tex = it.createTexture(bmp)
+                tex = it.makeTexture(bmp)
             }
         }
 

@@ -1,7 +1,7 @@
-package com.abulolo.srtvideogenerator.audio
+package com.abulolo.hu.audio
 
-import com.abulolo.srtvideogenerator.SfxChoice
-import com.abulolo.srtvideogenerator.TransitionType
+import com.abulolo.hu.SfxChoice
+import com.abulolo.hu.TransitionType
 import java.util.Random
 import kotlin.math.PI
 import kotlin.math.abs

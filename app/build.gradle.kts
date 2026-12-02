@@ -5,17 +5,16 @@ plugins {
 }
 
 android {
-    namespace = "com.abulolo.srtvideogenerator"
+    namespace = "com.abulolo.hu"
     compileSdk = 35
 
     defaultConfig {
-        // Different id so it installs NEXT TO the original app instead of failing
-        // (an APK with the same id but a different signing key cannot update the original).
+        // The app id stays the same on purpose, so updates install over the old version and keep your project.
         applicationId = "com.abulolo.srtvideogenerator"
         minSdk = 29
         targetSdk = 35
-        versionCode = 25
-        versionName = "6.6"
+        versionCode = 26
+        versionName = "6.7"
     }
 
     // Fixed signing key kept in the repo, so every build is signed the same way

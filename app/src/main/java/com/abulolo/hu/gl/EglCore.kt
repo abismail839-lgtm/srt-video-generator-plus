@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.gl
+package com.abulolo.hu.gl
 
 import android.opengl.EGL14
 import android.opengl.EGLConfig

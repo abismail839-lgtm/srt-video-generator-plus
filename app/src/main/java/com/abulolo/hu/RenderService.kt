@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator
+package com.abulolo.hu
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -101,7 +101,7 @@ class RenderService : Service() {
             var error: String? = null
             var status = ""
             try {
-                uri = NativeMediaGenerator(applicationContext).generate(
+                uri = VideoExporter(applicationContext).generate(
                     req,
                     onProgress = { p, msg ->
                         RenderController.progress(p, msg)
@@ -113,8 +113,8 @@ class RenderService : Service() {
                     },
                     cancelled = { self?.isActive != true }
                 )
-                status = "Done – saved to Movies/SRT Video Generator"
-            } catch (_: NativeMediaGenerator.Cancelled) {
+                status = "Done – saved to Movies/HU Video Maker"
+            } catch (_: VideoExporter.Cancelled) {
                 status = "Cancelled"
             } catch (e: Throwable) {
                 error = "${(e.cause ?: e).javaClass.simpleName}: ${(e.cause ?: e).message}"
@@ -180,7 +180,7 @@ class RenderService : Service() {
     }
 
     companion object {
-        const val ACTION_CANCEL = "com.abulolo.srtvideogenerator.CANCEL"
+        const val ACTION_CANCEL = "com.abulolo.hu.CANCEL"
         private const val CHANNEL = "render"
         private const val NOTIF_ID = 41
     }

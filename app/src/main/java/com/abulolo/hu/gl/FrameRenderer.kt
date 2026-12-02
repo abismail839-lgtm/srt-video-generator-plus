@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.gl
+package com.abulolo.hu.gl
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -11,21 +11,19 @@ import android.opengl.GLUtils
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import com.abulolo.srtvideogenerator.CaptionPosition
-import com.abulolo.srtvideogenerator.CaptionPreset
-import com.abulolo.srtvideogenerator.CaptionSettings
+import com.abulolo.hu.CaptionPosition
+import com.abulolo.hu.CaptionPreset
+import com.abulolo.hu.CaptionSettings
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import kotlin.math.min
 
-// ===== RECONSTRUCTED CLASS NAME (original: NativeMediaGenerator$SurfaceRenderer).
-// Method names draw/drawCaption/compileShader/createTexture/release mirror the original;
-// all bodies are NEW. =====
+// OpenGL ES renderer: draws pictures, transitions, effects, subtitles and pops into the video frame.
 
 class GlTexture(val id: Int, val width: Int, val height: Int)
 
-class SurfaceRenderer(private val width: Int, private val height: Int) {
+class FrameRenderer(private val width: Int, private val height: Int) {
 
     private var transProgram = 0
     private var capProgram = 0
@@ -94,7 +92,7 @@ class SurfaceRenderer(private val width: Int, private val height: Int) {
 
     // ---------- textures ----------
 
-    fun createTexture(bitmap: Bitmap): GlTexture {
+    fun makeTexture(bitmap: Bitmap): GlTexture {
         val ids = IntArray(1)
         GLES20.glGenTextures(1, ids, 0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ids[0])
@@ -206,7 +204,7 @@ class SurfaceRenderer(private val width: Int, private val height: Int) {
     }
 
     /** word == true: big centred word-by-word style; false: normal subtitle. */
-    fun drawCaption(text: String, word: Boolean, style: CaptionSettings = CaptionSettings()) {
+    fun drawSubtitle(text: String, word: Boolean, style: CaptionSettings = CaptionSettings()) {
         if (text.isBlank()) return
         val key = "$word|${style.preset}|${style.sizeScale}|$text"
         if (key != captionKey) {
@@ -295,7 +293,7 @@ class SurfaceRenderer(private val width: Int, private val height: Int) {
         if (strokeFactor > 0f) layout(strokePaint).draw(c)
         fill.draw(c)
 
-        val tex = createTexture(bmp)
+        val tex = makeTexture(bmp)
         captionTex = tex.id
         captionW = bw
         captionH = bh
@@ -314,8 +312,8 @@ class SurfaceRenderer(private val width: Int, private val height: Int) {
     // ---------- shaders ----------
 
     private fun link(vs: String, fs: String): Int {
-        val v = compileShader(GLES20.GL_VERTEX_SHADER, vs)
-        val f = compileShader(GLES20.GL_FRAGMENT_SHADER, fs)
+        val v = buildShader(GLES20.GL_VERTEX_SHADER, vs)
+        val f = buildShader(GLES20.GL_FRAGMENT_SHADER, fs)
         val prog = GLES20.glCreateProgram()
         GLES20.glAttachShader(prog, v)
         GLES20.glAttachShader(prog, f)
@@ -328,7 +326,7 @@ class SurfaceRenderer(private val width: Int, private val height: Int) {
         return prog
     }
 
-    private fun compileShader(type: Int, src: String): Int {
+    private fun buildShader(type: Int, src: String): Int {
         val s = GLES20.glCreateShader(type)
         GLES20.glShaderSource(s, src)
         GLES20.glCompileShader(s)

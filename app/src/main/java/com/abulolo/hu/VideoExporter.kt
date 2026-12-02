@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator
+package com.abulolo.hu
 
 import android.content.ContentValues
 import android.content.Context
@@ -14,28 +14,27 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
 import android.provider.MediaStore
-import com.abulolo.srtvideogenerator.audio.AudioMixer
-import com.abulolo.srtvideogenerator.gl.EglCore
-import com.abulolo.srtvideogenerator.gl.GlTexture
-import com.abulolo.srtvideogenerator.gl.PopLayer
-import com.abulolo.srtvideogenerator.gl.SurfaceRenderer
+import com.abulolo.hu.audio.AudioMixer
+import com.abulolo.hu.gl.EglCore
+import com.abulolo.hu.gl.GlTexture
+import com.abulolo.hu.gl.PopLayer
+import com.abulolo.hu.gl.FrameRenderer
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.sin
 
-// ===== RECONSTRUCTED CLASS (original: NativeMediaGenerator). Method names renderImages / muxAudio /
-// decodeBitmap / publishVideo mirror the original; ALL bodies are NEW and unverified against it. =====
+// Turns pictures, clips, voice-over and sounds into the finished video.
 
-class NativeMediaGenerator(private val context: Context) {
+class VideoExporter(private val context: Context) {
 
     class Cancelled : RuntimeException("Cancelled")
 
     /** Whole pipeline. Blocking – call from a background thread. Returns the saved video's Uri. */
     fun generate(req: RenderRequest, onProgress: (Float, String) -> Unit, cancelled: () -> Boolean): Uri {
-        val cues = req.srtUri?.let { SrtParser.parse(context, it) } ?: emptyList()
-        val wordCues = req.wordSrtUri?.let { SrtParser.parse(context, it) } ?: emptyList()
+        val cues = req.srtUri?.let { SubtitleReader.parse(context, it) } ?: emptyList()
+        val wordCues = req.wordSrtUri?.let { SubtitleReader.parse(context, it) } ?: emptyList()
         val voiceUs = req.audio.voiceUri?.let { mediaDurationUs(it) } ?: 0L
 
         val fullTimeline = TimelinePlanner.plan(
@@ -60,7 +59,7 @@ class NativeMediaGenerator(private val context: Context) {
             val last = (req.testLast ?: first).coerceIn(first, n - 1)
             val winStart = fullTimeline.scenes[first].startUs
             val winEnd = fullTimeline.scenes[last].endUs
-            fun shift(list: List<SrtCue>) = list.filter { it.endUs > winStart && it.startUs < winEnd }
+            fun shift(list: List<SubtitleCue>) = list.filter { it.endUs > winStart && it.startUs < winEnd }
                 .map { it.copy(startUs = it.startUs - winStart, endUs = it.endUs - winStart) }
             timeline = Timeline(
                 scenes = (first..last).map { Scene(it - first, fullTimeline.scenes[it].startUs - winStart, fullTimeline.scenes[it].endUs - winStart) },
@@ -84,7 +83,7 @@ class NativeMediaGenerator(private val context: Context) {
 
         try {
             onProgress(0f, "Rendering video…")
-            renderImages(rq, timeline, cuesR, wordR, videoOnly, { onProgress(it * 0.75f, "Rendering video…") }, cancelled)
+            renderFrames(rq, timeline, cuesR, wordR, videoOnly, { onProgress(it * 0.75f, "Rendering video…") }, cancelled)
 
             onProgress(0.75f, "Mixing audio…")
             val mixed = try {
@@ -95,14 +94,14 @@ class NativeMediaGenerator(private val context: Context) {
 
             onProgress(0.95f, "Finishing…")
             val toPublish = if (mixed != null) {
-                muxAudio(videoOnly, mixed, finalFile)
+                joinAudio(videoOnly, mixed, finalFile)
                 finalFile
             } else videoOnly
 
             val name = (if (tf != null) "SRT_Video_TEST_" else "SRT_Video_") + java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
                 .format(java.util.Date()) + ".mp4"
-            val uri = publishVideo(toPublish, name)
-            onProgress(1f, "Saved to Movies/SRT Video Generator")
+            val uri = saveVideo(toPublish, name)
+            onProgress(1f, "Saved to Movies/HU Video Maker")
             return uri
         } finally {
             work.deleteRecursively()
@@ -111,8 +110,8 @@ class NativeMediaGenerator(private val context: Context) {
 
     // ------------------------------------------------------------------ video
 
-    private fun renderImages(
-        req: RenderRequest, timeline: Timeline, cues: List<SrtCue>, wordCues: List<SrtCue>,
+    private fun renderFrames(
+        req: RenderRequest, timeline: Timeline, cues: List<SubtitleCue>, wordCues: List<SubtitleCue>,
         out: File, onProgress: (Float) -> Unit, cancelled: () -> Boolean
     ) {
         val w = req.resolution.w
@@ -134,7 +133,7 @@ class NativeMediaGenerator(private val context: Context) {
         val drain = EncoderDrain(encoder, muxer)
 
         var egl: EglCore? = null
-        var renderer: SurfaceRenderer? = null
+        var renderer: FrameRenderer? = null
         var pops: PopLayer? = null
         var logoTex: GlTexture? = null
         val textures = HashMap<Int, GlTexture>()
@@ -145,7 +144,7 @@ class NativeMediaGenerator(private val context: Context) {
             val e0 = EglCore(inputSurface)
             egl = e0
             e0.makeCurrent()
-            val r = SurfaceRenderer(w, h).also {
+            val r = FrameRenderer(w, h).also {
                 it.init()
                 it.setEnhance(req.enhance.sharpness, req.enhance.contrast, req.enhance.colour)
             }
@@ -156,13 +155,13 @@ class NativeMediaGenerator(private val context: Context) {
             if (wmUri != null) {
                 logoTex = try {
                     val b = BitmapLoader.decode(context, wmUri, 512)
-                    try { r.createTexture(b) } finally { b.recycle() }
+                    try { r.makeTexture(b) } finally { b.recycle() }
                 } catch (_: Exception) { null }
             }
 
             fun tex(i: Int): GlTexture = textures.getOrPut(i) {
-                val bmp = decodeBitmap(req.images[i].uri, max(w, h))
-                try { r.createTexture(bmp) } finally { bmp.recycle() }
+                val bmp = loadPicture(req.images[i].uri, max(w, h))
+                try { r.makeTexture(bmp) } finally { bmp.recycle() }
             }
 
             // Animated clips: fetch the right frame for this moment and put it into the scene's texture.
@@ -223,8 +222,8 @@ class NativeMediaGenerator(private val context: Context) {
                 }
 
                 val word = wordCues.activeAt(t)
-                if (word != null) r.drawCaption(word.text, word = true, style = req.caption)
-                if (req.showSubtitles) cues.activeAt(t)?.let { r.drawCaption(it.text, word = false, style = req.caption) }
+                if (word != null) r.drawSubtitle(word.text, word = true, style = req.caption)
+                if (req.showSubtitles) cues.activeAt(t)?.let { r.drawSubtitle(it.text, word = false, style = req.caption) }
                 logoTex?.let { r.drawLogo(it, req.watermark.corner.ordinal, req.watermark.sizePct, req.watermark.opacity) }
 
                 e0.setPresentationTimeNs(t * 1000L)
@@ -281,7 +280,7 @@ class NativeMediaGenerator(private val context: Context) {
         return floatArrayOf(zoom, ox, oy)
     }
 
-    private fun drawSceneOverlay(r: SurfaceRenderer, req: RenderRequest, tl: Timeline, scene: Int, t: Long, mix: Float) {
+    private fun drawSceneOverlay(r: FrameRenderer, req: RenderRequest, tl: Timeline, scene: Int, t: Long, mix: Float) {
         for (e in effectsOf(req, scene)) {
             if (e.type == EffectType.SHAKE || e.type == EffectType.ZOOM_PULSE) continue
             val local = (t - tl.scenes[scene].startUs) / 1_000_000f * e.speed + 50f
@@ -340,12 +339,12 @@ class NativeMediaGenerator(private val context: Context) {
     // ------------------------------------------------------------------ images
 
     /** Decodes a picture so its longest side is about [maxSide] px, honouring EXIF rotation. */
-    fun decodeBitmap(uri: Uri, maxSide: Int): Bitmap = BitmapLoader.decode(context, uri, maxSide)
+    fun loadPicture(uri: Uri, maxSide: Int): Bitmap = BitmapLoader.decode(context, uri, maxSide)
 
     // ------------------------------------------------------------------ mux / publish
 
     /** Combines the silent video with the mixed audio track (samples copied, no re-encode). */
-    private fun muxAudio(video: File, audio: File, out: File) {
+    private fun joinAudio(video: File, audio: File, out: File) {
         val vEx = MediaExtractor().apply { setDataSource(video.path) }
         val aEx = MediaExtractor().apply { setDataSource(audio.path) }
         val muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
@@ -391,12 +390,12 @@ class NativeMediaGenerator(private val context: Context) {
         error("No $prefix track")
     }
 
-    /** Copies the finished file into the gallery (Movies/SRT Video Generator). */
-    private fun publishVideo(file: File, displayName: String): Uri {
+    /** Copies the finished file into the gallery (Movies/HU Video Maker). */
+    private fun saveVideo(file: File, displayName: String): Uri {
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/SRT Video Generator")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/HU Video Maker")
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
         val resolver = context.contentResolver

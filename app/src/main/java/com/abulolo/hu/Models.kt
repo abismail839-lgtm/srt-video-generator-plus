@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator
+package com.abulolo.hu
 
 import android.net.Uri
 

@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator
+package com.abulolo.hu
 
 import kotlin.random.Random
 
@@ -50,12 +50,11 @@ object TimelinePlanner {
     private const val MIN_SCENE_US = 300_000L
 
     /**
-     * ASSUMPTION (original behaviour could not be verified): image i is shown from cue i's start
-     * until cue i+1's start. Images beyond the number of cues use [fallbackSceneMs].
+     * Picture i is shown from subtitle i's start until subtitle i+1's start. Images beyond the number of cues use [fallbackSceneMs].
      */
     fun plan(
         imageCount: Int,
-        cues: List<SrtCue>,
+        cues: List<SubtitleCue>,
         perImage: List<TransitionType?>,
         transitions: TransitionSettings,
         minTotalUs: Long,

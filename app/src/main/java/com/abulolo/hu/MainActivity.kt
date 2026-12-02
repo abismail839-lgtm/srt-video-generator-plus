@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator
+package com.abulolo.hu
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,7 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import com.abulolo.srtvideogenerator.ui.SrtVideoGeneratorScreen
+import com.abulolo.hu.ui.HuMainScreen
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         AppTheme.load(this)
         setContent {
             MaterialTheme(colorScheme = AppTheme.scheme()) {
-                Surface { SrtVideoGeneratorScreen(vm) }
+                Surface { HuMainScreen(vm) }
             }
         }
     }

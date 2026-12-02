@@ -1,14 +1,14 @@
-package com.abulolo.srtvideogenerator.ui
+package com.abulolo.hu.ui
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.os.SystemClock
-import com.abulolo.srtvideogenerator.PopItem
-import com.abulolo.srtvideogenerator.gl.GlTexture
-import com.abulolo.srtvideogenerator.gl.PopLayer
-import com.abulolo.srtvideogenerator.gl.SurfaceRenderer
+import com.abulolo.hu.PopItem
+import com.abulolo.hu.gl.GlTexture
+import com.abulolo.hu.gl.PopLayer
+import com.abulolo.hu.gl.FrameRenderer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
@@ -30,7 +30,7 @@ class PopPreviewView(
     }
 
     private class Rend(val ctx: Context, val bmp: Bitmap, val params: PopPreviewParams) : Renderer {
-        private var r: SurfaceRenderer? = null
+        private var r: FrameRenderer? = null
         private var layer: PopLayer? = null
         private var tex: GlTexture? = null
         private val start = SystemClock.uptimeMillis()
@@ -40,9 +40,9 @@ class PopPreviewView(
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             layer?.release()
             r?.release()
-            val rr = SurfaceRenderer(width, height)
+            val rr = FrameRenderer(width, height)
             rr.init()
-            tex = rr.createTexture(bmp)
+            tex = rr.makeTexture(bmp)
             layer = PopLayer(ctx, rr, width, height)
             r = rr
         }

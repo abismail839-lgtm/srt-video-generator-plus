@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.audio
+package com.abulolo.hu.audio
 
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
@@ -8,13 +8,12 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /**
- * ===== RECONSTRUCTED CLASS (original: AudioTranscoder). Method names mirror the original
- * (transcodeToAac, queuePcm, drainEncoder, drainEncoderUntilEnd, signalEncoderEnd); bodies are NEW.
+ * Writes the finished mix to an AAC audio file.
  *
  * Pull-based: [producer] is asked for consecutive chunks of mixed float PCM and the result is
  * encoded to AAC-LC in an .m4a container.
  */
-class AudioTranscoder {
+class AacEncoder {
 
     private lateinit var encoder: MediaCodec
     private lateinit var muxer: MediaMuxer
@@ -22,7 +21,7 @@ class AudioTranscoder {
     private var track = -1
     private var muxerStarted = false
 
-    fun transcodeToAac(
+    fun writeAacFile(
         out: File,
         totalFrames: Long,
         cancelled: () -> Boolean,
@@ -53,12 +52,12 @@ class AudioTranscoder {
                     bytes[i * 2] = (s and 0xFF).toByte()
                     bytes[i * 2 + 1] = ((s shr 8) and 0xFF).toByte()
                 }
-                queuePcm(bytes, n * 4, done * 1_000_000L / TARGET_RATE)
+                feedPcm(bytes, n * 4, done * 1_000_000L / TARGET_RATE)
                 done += n
                 onProgress(done.toFloat() / totalFrames)
             }
-            signalEncoderEnd(done * 1_000_000L / TARGET_RATE)
-            drainEncoderUntilEnd()
+            closeEncoderInput(done * 1_000_000L / TARGET_RATE)
+            flushEncoder()
         } finally {
             try { encoder.stop() } catch (_: Exception) {}
             encoder.release()
@@ -68,10 +67,10 @@ class AudioTranscoder {
     }
 
     /** Feeds [length] bytes of 16-bit little-endian stereo PCM into the encoder. */
-    private fun queuePcm(pcm: ByteArray, length: Int, ptsUs: Long) {
+    private fun feedPcm(pcm: ByteArray, length: Int, ptsUs: Long) {
         var off = 0
         while (off < length) {
-            drainEncoder()
+            pullEncoded()
             val idx = encoder.dequeueInputBuffer(10_000)
             if (idx < 0) continue
             val ib = encoder.getInputBuffer(idx)!!
@@ -86,14 +85,14 @@ class AudioTranscoder {
     }
 
     /** Non-blocking: moves whatever encoded data is ready into the muxer. */
-    private fun drainEncoder() {
+    private fun pullEncoded() {
         while (true) {
             val out = encoder.dequeueOutputBuffer(info, 0)
             if (!handleOutput(out)) return
         }
     }
 
-    private fun drainEncoderUntilEnd() {
+    private fun flushEncoder() {
         var idle = 0
         while (true) {
             val out = encoder.dequeueOutputBuffer(info, 10_000)
@@ -131,14 +130,14 @@ class AudioTranscoder {
         return true
     }
 
-    private fun signalEncoderEnd(ptsUs: Long) {
+    private fun closeEncoderInput(ptsUs: Long) {
         while (true) {
             val idx = encoder.dequeueInputBuffer(10_000)
             if (idx >= 0) {
                 encoder.queueInputBuffer(idx, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                 return
             }
-            drainEncoder()
+            pullEncoded()
         }
     }
 }

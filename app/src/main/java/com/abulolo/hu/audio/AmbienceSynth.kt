@@ -1,6 +1,6 @@
-package com.abulolo.srtvideogenerator.audio
+package com.abulolo.hu.audio
 
-import com.abulolo.srtvideogenerator.AmbienceType
+import com.abulolo.hu.AmbienceType
 import java.util.Random
 import kotlin.math.PI
 import kotlin.math.abs

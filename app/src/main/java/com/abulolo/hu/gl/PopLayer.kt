@@ -1,4 +1,4 @@
-package com.abulolo.srtvideogenerator.gl
+package com.abulolo.hu.gl
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -11,13 +11,13 @@ import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import com.abulolo.srtvideogenerator.BitmapLoader
-import com.abulolo.srtvideogenerator.ArrowShape
-import com.abulolo.srtvideogenerator.PopAnim
-import com.abulolo.srtvideogenerator.PopItem
-import com.abulolo.srtvideogenerator.PopMove
-import com.abulolo.srtvideogenerator.PopKind
-import com.abulolo.srtvideogenerator.PopStyle
+import com.abulolo.hu.BitmapLoader
+import com.abulolo.hu.ArrowShape
+import com.abulolo.hu.PopAnim
+import com.abulolo.hu.PopItem
+import com.abulolo.hu.PopMove
+import com.abulolo.hu.PopKind
+import com.abulolo.hu.PopStyle
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.exp
@@ -31,7 +31,7 @@ import kotlin.math.sin
  * Draws pop-in text and pictures on top of a scene. Used by the video exporter and by the live preview,
  * so what you see while editing is what you get in the video. Must be used on the GL thread.
  */
-class PopLayer(private val context: Context, private val r: SurfaceRenderer, private val w: Int, private val h: Int) {
+class PopLayer(private val context: Context, private val r: FrameRenderer, private val w: Int, private val h: Int) {
 
     private val cache = LinkedHashMap<String, GlTexture?>()
 
@@ -116,7 +116,7 @@ class PopLayer(private val context: Context, private val r: SurfaceRenderer, pri
     private fun texture(key: String, build: () -> Bitmap?): GlTexture? {
         if (cache.containsKey(key)) return cache[key]
         val bmp = build()
-        val tex = if (bmp != null) { try { r.createTexture(bmp) } finally { bmp.recycle() } } else null
+        val tex = if (bmp != null) { try { r.makeTexture(bmp) } finally { bmp.recycle() } } else null
         cache[key] = tex
         while (cache.size > 40) {
             val eldest = cache.entries.first()
