@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "HuVideoMaker"
+rootProject.name = "FlowEdit"
 include(":app")

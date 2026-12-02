@@ -199,7 +199,7 @@ fun HuMainScreen(vm: MainViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("HU Video Maker", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text("FlowEdit", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 if (ver.isNotEmpty()) Text("v$ver", style = MaterialTheme.typography.labelSmall)
             }
             TextButton(onClick = { vm.undo() }, enabled = s.undoCount > 0) { Text("↩ ${s.undoCount}") }
@@ -1048,7 +1048,7 @@ private fun SettingsPage(s: UiState, onBack: () -> Unit, onSaveBackup: () -> Uni
                 s.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 OutlinedButton(onClick = onNewProject, enabled = s.images.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Start a new project") }
             }
-            Section("About") { Text("HU Video Maker v$ver") }
+            Section("About") { Text("FlowEdit v$ver") }
         }
     }
 }

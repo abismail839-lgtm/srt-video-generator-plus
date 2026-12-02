@@ -1,4 +1,4 @@
-# HU Video Maker
+# FlowEdit
 
 An Android app that turns pictures, short clips and a voice-over into a finished story video, made for History Unlocked.
 Designed and built by Abulolo.
@@ -28,4 +28,6 @@ download the artifact `HU-Video-Maker-apk`, unzip it and install the APK.
 - `MainViewModel.kt`, `ProjectStore.kt`, `SettingsStore.kt` – state and saving
 
 ## Version notes
-- 6.7 – Code clean-up: new names for all internal classes, new README, videos now save in Movies/HU Video Maker.
+- 6.7 – Code clean-up: new names for all internal classes, new README, videos now save in Movies/FlowEdit.
+
+- 6.8 – New name FlowEdit, new icon, final app id com.abulolo.flowedit.

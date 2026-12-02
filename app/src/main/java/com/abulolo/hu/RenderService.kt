@@ -113,7 +113,7 @@ class RenderService : Service() {
                     },
                     cancelled = { self?.isActive != true }
                 )
-                status = "Done – saved to Movies/HU Video Maker"
+                status = "Done – saved to Movies/FlowEdit"
             } catch (_: VideoExporter.Cancelled) {
                 status = "Cancelled"
             } catch (e: Throwable) {

@@ -9,12 +9,12 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        // The app id stays the same on purpose, so updates install over the old version and keep your project.
-        applicationId = "com.abulolo.srtvideogenerator"
+        // Final app id for Google Play. It must never change after the first upload.
+        applicationId = "com.abulolo.flowedit"
         minSdk = 29
         targetSdk = 35
-        versionCode = 26
-        versionName = "6.7"
+        versionCode = 27
+        versionName = "6.8"
     }
 
     // Fixed signing key kept in the repo, so every build is signed the same way

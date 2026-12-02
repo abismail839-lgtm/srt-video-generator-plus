@@ -101,7 +101,7 @@ class VideoExporter(private val context: Context) {
             val name = (if (tf != null) "SRT_Video_TEST_" else "SRT_Video_") + java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
                 .format(java.util.Date()) + ".mp4"
             val uri = saveVideo(toPublish, name)
-            onProgress(1f, "Saved to Movies/HU Video Maker")
+            onProgress(1f, "Saved to Movies/FlowEdit")
             return uri
         } finally {
             work.deleteRecursively()
@@ -390,12 +390,12 @@ class VideoExporter(private val context: Context) {
         error("No $prefix track")
     }
 
-    /** Copies the finished file into the gallery (Movies/HU Video Maker). */
+    /** Copies the finished file into the gallery (Movies/FlowEdit). */
     private fun saveVideo(file: File, displayName: String): Uri {
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/HU Video Maker")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/FlowEdit")
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
         val resolver = context.contentResolver
